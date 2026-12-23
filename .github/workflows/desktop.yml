@@ -12,7 +12,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, script: 'build:win', file: Parti-Buyuklugu-Windows.exe }
-          - { os: macos-latest, script: 'build:mac', file: Parti-Buyuklugu-macOS.dmg }
+          - { os: macos-15-intel, script: 'build:mac', file: Parti-Buyuklugu-macOS.dmg }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
