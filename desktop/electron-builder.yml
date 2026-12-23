@@ -1,0 +1,31 @@
+# productName (package.json) must stay ASCII: macOS builds crash on launch with ü/ğ in the bundle name.
+appId: com.partibuyuklugu.tez
+directories:
+  output: release
+files:
+  - main.js
+  - package.json
+  - from: ../dist
+    to: dist
+electronLanguages: [tr, en, en-US]
+mac:
+  category: public.app-category.education
+  # No Apple Developer ID: a valid ad-hoc signature, otherwise macOS reports the download as damaged.
+  identity: "-"
+  hardenedRuntime: false
+  target:
+    - target: dmg
+      arch: universal
+dmg:
+  artifactName: Parti-Buyuklugu-macOS.dmg
+win:
+  executableName: PartiBuyuklugu
+  target:
+    - target: nsis
+      arch: x64
+nsis:
+  artifactName: Parti-Buyuklugu-Windows.exe
+  oneClick: true
+  perMachine: false
+  installerLanguages: [tr_TR]
+  language: "1055"

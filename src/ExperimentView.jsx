@@ -30,7 +30,7 @@ export default function ExperimentView({ onInspect, onResult }) {
   const refreshHistory = async () => { const items = await experimentHistory(); if (alive.current) setHistory(items); return items }
   useEffect(() => {
     alive.current = true
-    refreshHistory().then(async items => { if (items.length && !worker.current && alive.current) { const saved = await loadExperiment(items[0].id); if (alive.current && !worker.current && saved?.modelVersion === MODEL_VERSION) { setResult(saved); onResult(saved); setNotice('En son tamamlanmış deney tarayıcı kaydından açıldı.') } } }).catch(e => setError(e.message))
+    refreshHistory().then(async items => { if (items.length && !worker.current && alive.current) { const saved = await loadExperiment(items[0].id); if (alive.current && !worker.current && saved?.modelVersion === MODEL_VERSION) { setResult(saved); onResult(saved); setNotice('En son tamamlanmış deney kayıttan açıldı.') } } }).catch(e => setError(e.message))
     return () => { alive.current = false; worker.current?.terminate() }
   }, [onResult])
   const launch = data => {
@@ -40,7 +40,7 @@ export default function ExperimentView({ onInspect, onResult }) {
       if (message.type === 'progress') setProgress(message.completed)
       if (message.type === 'complete') {
         next.terminate(); worker.current = null; setResult(message.result); onResult(message.result); setRunning(false); setPage(0); setTab('summary')
-        try { const saved = await saveExperiment(message.result); if (alive.current) { setResult(saved); onResult(saved); setNotice('Deney tamamlandı ve tarayıcıdaki deney geçmişine kaydedildi.'); await refreshHistory() } } catch (e) { setError(e.message) }
+        try { const saved = await saveExperiment(message.result); if (alive.current) { setResult(saved); onResult(saved); setNotice('Deney tamamlandı ve deney geçmişine kaydedildi.'); await refreshHistory() } } catch (e) { setError(e.message) }
       }
       if (message.type === 'error') { setError(message.message); setRunning(false); next.terminate(); worker.current = null }
     }
@@ -96,7 +96,7 @@ export default function ExperimentView({ onInspect, onResult }) {
         ]}/></div>
       </section>
       <div className="next-step"><p>Sonuçlar hazır. Rapor indirilebilir veya yazdırılabilir.</p><a className="run-button" href="#reports">Adım 3: Rapor →</a></div>
-    </> : !running && <section className="card"><Empty icon={<FlaskConical size={30}/>} title="Henüz deney yok" action={<button className="run-button" onClick={start}><Play size={15}/>300 problemle başlat</button>}>Deney birkaç saniye sürer ve sonuç tarayıcıya kaydedilir. Daha önce indirilmiş bir deney dosyası “Gelişmiş ayarlar” bölümünden açılabilir.</Empty></section>}
-    {deleting && <ConfirmDialog title="Deney kaydı silinsin mi?" onCancel={() => setDeleting(null)} onConfirm={removeHistory} confirmLabel="Kaydı sil"><p>{deleting.name} bu tarayıcıdan kaldırılacak. Saklamak için önce Rapor sayfasından JSON yedeğini indirin.</p></ConfirmDialog>}
+    </> : !running && <section className="card"><Empty icon={<FlaskConical size={30}/>} title="Henüz deney yok" action={<button className="run-button" onClick={start}><Play size={15}/>300 problemle başlat</button>}>Deney birkaç saniye sürer ve sonuç bu cihaza kaydedilir. Daha önce indirilmiş bir deney dosyası “Gelişmiş ayarlar” bölümünden açılabilir.</Empty></section>}
+    {deleting && <ConfirmDialog title="Deney kaydı silinsin mi?" onCancel={() => setDeleting(null)} onConfirm={removeHistory} confirmLabel="Kaydı sil"><p>{deleting.name} bu cihazdan kaldırılacak. Saklamak için önce Rapor sayfasından JSON yedeğini indirin.</p></ConfirmDialog>}
   </>
 }

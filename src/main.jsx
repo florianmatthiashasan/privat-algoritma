@@ -11,6 +11,10 @@ import { normalizeRows } from './persistence.js'
 import { download, jsonDownload } from './download.js'
 import { reportMarkdown, statisticsCSV } from './report.js'
 import { Empty, PageHead } from './UI.jsx'
+import DownloadView from './DownloadView.jsx'
+import { isDesktop } from './platform.js'
+import '@fontsource-variable/inter/index.css'
+import '@fontsource-variable/plus-jakarta-sans/index.css'
 import './styles.css'
 const defaultWorkspace = () => ({ rows: sampleRows.map(r => ({ ...r })), allowBacklog: false, unitCost: 0 })
 function loadLocal(key, fallback) { try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback } catch { return fallback } }
@@ -24,7 +28,7 @@ function loadStore() {
   return { activeId: 'standard', products: [{ id: 'standard', name: loadLocal('parti-planlama.product.v1', 'Standart ürün'), workspace }] }
 }
 const nav = [['start', 'Başlangıç'], ['planning', 'Problem', 1], ['experiments', 'Deney', 2], ['reports', 'Rapor', 3], ['guide', 'Rehber']]
-const titles = { start: 'Başlangıç', planning: 'Problem', experiments: 'Deney', reports: 'Rapor', guide: 'Rehber', data: 'Veri ve kayıtlar', products: 'Ürünler', settings: 'Toplu maliyet' }
+const titles = { start: 'Başlangıç', planning: 'Problem', experiments: 'Deney', reports: 'Rapor', guide: 'Rehber', data: 'Veri ve kayıtlar', products: 'Ürünler', settings: 'Toplu maliyet', ...(!isDesktop && { download: 'İndir' }) }
 const route = () => location.hash.slice(1) in titles ? location.hash.slice(1) : 'start'
 const fmt = (x, d = 2) => x == null ? '—' : new Intl.NumberFormat('tr-TR', { maximumFractionDigits: d, minimumFractionDigits: d }).format(x)
 
@@ -33,6 +37,7 @@ function Navigation({ active, onHelp }) {
   return <header className="app-header"><div className="header-inner">
     <a className="brand" href="#start" aria-label="Parti büyüklüğü — başlangıç"><span className="brand-mark" aria-hidden="true"><i/><i/><i/></span><span>Parti büyüklüğü<small>Tez çalışma alanı</small></span></a>
     <nav className="primary-nav" aria-label="Ana gezinme">{nav.map(([id, label, n]) => <a key={id} href={`#${id}`} aria-current={current === id ? 'page' : undefined}>{n && <span className="nav-num">{n}</span>}{label}</a>)}</nav>
+    {!isDesktop && <a className="secondary-button app-download" href="#download" aria-label="Uygulamayı indir" aria-current={current === 'download' ? 'page' : undefined}><Download size={15}/><span>İndir</span></a>}
     <button className="icon-button help-button" onClick={onHelp} aria-label="Yardım"><CircleHelp size={19}/></button>
   </div></header>
 }
@@ -53,7 +58,7 @@ function Home({ workspace, product, experiment }) {
   return <>
     <section className="hero">
       <div className="hero-text"><p className="eyebrow">Tek ürünlü · kapasitesiz · deterministik talep</p><h1>Hangi parti büyüklüğü yöntemi optimuma ne kadar yakın?</h1><p className="lead">Bir üretim planlama problemi on dört yöntemle çözülür, her sonuç kesin optimumla (Wagner–Whitin / Zangwill) karşılaştırılır ve bulgular 300 problemlik kontrollü bir deneyle istatistiksel olarak sınanır.</p>
-        <div className="hero-actions"><a className="run-button big" href="#planning">Örnek problemi çöz <ArrowRight size={17}/></a><a className="ghost-button" href="#experiments">Deney sonuçları</a></div></div>
+        <div className="hero-actions"><a className="run-button big" href="#planning">Örnek problemi çöz <ArrowRight size={17}/></a><a className="ghost-button" href="#experiments">Deney sonuçları</a>{!isDesktop && <a className="ghost-button" href="#download"><Download size={17}/>Uygulamayı indir</a>}</div></div>
       <div className="hero-stats" aria-label="Kapsam">{[['14', 'yöntem', '10 klasik · 3 ek · 1 kesin'], ['300', 'problem', '30 koşul × 10 tekrar'], ['2', 'model', 'yok satmasız · yok satmalı'], [error ? '—' : money(exact.plan.total).replace(' TL', ''), 'TL optimum', 'aktif problem']].map(([v, u, d]) => <div key={u}><strong>{v}</strong><span>{u}</span><small>{d}</small></div>)}</div>
     </section>
     <ol className="steps">{steps.map(s => <li key={s.n} className="card step-card"><a href={s.href}><div className="step-top"><span className="step-num">{s.n}</span>{s.icon}</div><h2>{s.title}</h2><p>{s.text}</p><span className={`step-status ${s.done ? 'ok' : ''}`}>{s.status}</span><span className="step-cta">{s.cta} <ArrowRight size={15}/></span></a></li>)}</ol>
@@ -103,7 +108,7 @@ function Reports({ workspace, experiment }) {
 
 function Help({ close }) {
   useEffect(() => { const previous = document.activeElement; const handler = e => { if (e.key === 'Escape') close(); if (e.key === 'Tab') { const nodes = [...document.querySelectorAll('.dialog button,.dialog a')]; const first = nodes[0], last = nodes.at(-1); if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() } } }; document.addEventListener('keydown', handler); document.querySelector('.dialog button')?.focus(); return () => { document.removeEventListener('keydown', handler); previous?.focus() } }, [close])
-  return <div className="modal-backdrop" onClick={close}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="help-title" onClick={e => e.stopPropagation()}><button className="dialog-close" aria-label="Yardımı kapat" onClick={close}>×</button><h2 id="help-title">Nasıl kullanılır?</h2><ol className="help-steps"><li><b>Problem:</b> Talep ve maliyetler soldaki tabloda düzenlenir; sağdaki sıralama anında güncellenir. Bir yönteme tıklandığında planı, maliyeti ve algoritmanın adımları aşağıda açılır.</li><li><b>Deney:</b> “Deneyi başlat” ile 300 rastgele problem çözülür. Sonuçlar sekmelerde yer alır: Özet, ayrıntılı tablo, grafikler, t testi, zor örnekler.</li><li><b>Rapor:</b> Tez raporu ve ham veriler indirilebilir veya sayfa PDF olarak yazdırılabilir.</li></ol><p className="muted">Yok satma: talebin sonraki bir dönemde maliyetle karşılanmasıdır (kayıp satış değildir). Bütün veriler yalnızca bu tarayıcıda saklanır.</p><div className="button-row"><a className="secondary-button" href="#guide" onClick={close}>Rehberi aç</a><button className="run-button" onClick={close}>Anladım</button></div></section></div>
+  return <div className="modal-backdrop" onClick={close}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="help-title" onClick={e => e.stopPropagation()}><button className="dialog-close" aria-label="Yardımı kapat" onClick={close}>×</button><h2 id="help-title">Nasıl kullanılır?</h2><ol className="help-steps"><li><b>Problem:</b> Talep ve maliyetler soldaki tabloda düzenlenir; sağdaki sıralama anında güncellenir. Bir yönteme tıklandığında planı, maliyeti ve algoritmanın adımları aşağıda açılır.</li><li><b>Deney:</b> “Deneyi başlat” ile 300 rastgele problem çözülür. Sonuçlar sekmelerde yer alır: Özet, ayrıntılı tablo, grafikler, t testi, zor örnekler.</li><li><b>Rapor:</b> Tez raporu ve ham veriler indirilebilir veya sayfa PDF olarak yazdırılabilir.</li></ol><p className="muted">Yok satma: talebin sonraki bir dönemde maliyetle karşılanmasıdır (kayıp satış değildir). Bütün veriler yalnızca {isDesktop ? 'bu bilgisayarda' : 'bu tarayıcıda'} saklanır.</p><div className="button-row"><a className="secondary-button" href="#guide" onClick={close}>Rehberi aç</a><button className="run-button" onClick={close}>Anladım</button></div></section></div>
 }
 
 function App() {
@@ -129,9 +134,9 @@ function App() {
     data: <>{back}<DataManagement workspace={workspace} setWorkspace={setWorkspace} product={product.name} scenarios={scenarios} setScenarios={setScenarios}/><h2 className="section-title">Ürünler</h2><Products store={store} setStore={setStore}/><h2 className="section-title">Toplu düzenleme</h2><SettingsView key={product.id} workspace={workspace} setWorkspace={setWorkspace}/></>,
     products: <>{back}<PageHead title="Ürünler"/><Products store={store} setStore={setStore}/></>,
     reports: <Reports workspace={workspace} experiment={experiment}/>,
-    guide: <ThesisGuide/>, settings: <>{back}<PageHead title="Toplu maliyet"/><SettingsView key={product.id} workspace={workspace} setWorkspace={setWorkspace}/></>,
+    guide: <ThesisGuide/>, download: <DownloadView/>, settings: <>{back}<PageHead title="Toplu maliyet"/><SettingsView key={product.id} workspace={workspace} setWorkspace={setWorkspace}/></>,
   }
-  return <div className="app-shell"><a className="skip-link" href="#main-content" onClick={e => { e.preventDefault(); document.getElementById('main-content').focus() }}>İçeriğe geç</a><Navigation active={active} onHelp={() => setHelp(true)}/><main id="main-content" tabIndex="-1"><div className="content">{storageError && <div className="alert" role="alert">{storageError}</div>}{active !== 'experiments' && pages[active]}<div className="view-stack" hidden={active !== 'experiments'}><ExperimentView onResult={setExperiment} onInspect={(rows, allowBacklog, method, unitCost) => { setWorkspace({ rows, allowBacklog, unitCost }); setSelected(method); setTab('plan'); location.hash = 'planning' }}/></div></div><footer className="app-footer"><span>Parti büyüklüğü · tek ürün, kapasitesiz, deterministik</span><span>Veriler yalnız bu tarayıcıda saklanır.</span></footer></main>{help && <Help close={() => setHelp(false)}/>}</div>
+  return <div className="app-shell"><a className="skip-link" href="#main-content" onClick={e => { e.preventDefault(); document.getElementById('main-content').focus() }}>İçeriğe geç</a><Navigation active={active} onHelp={() => setHelp(true)}/><main id="main-content" tabIndex="-1"><div className="content">{storageError && <div className="alert" role="alert">{storageError}</div>}{active !== 'experiments' && pages[active]}<div className="view-stack" hidden={active !== 'experiments'}><ExperimentView onResult={setExperiment} onInspect={(rows, allowBacklog, method, unitCost) => { setWorkspace({ rows, allowBacklog, unitCost }); setSelected(method); setTab('plan'); location.hash = 'planning' }}/></div></div><footer className="app-footer"><span>Parti büyüklüğü · tek ürün, kapasitesiz, deterministik</span><span>Veriler yalnız {isDesktop ? 'bu bilgisayarda' : 'bu tarayıcıda'} saklanır.</span></footer></main>{help && <Help close={() => setHelp(false)}/>}</div>
 }
 class Boundary extends React.Component { constructor(props) { super(props); this.state = { error: false } } static getDerivedStateFromError() { return { error: true } } render() { return this.state.error ? <main className="content"><h1>Çalışma alanı gösterilemedi</h1><p>Lütfen sayfayı yenileyin. Kayıtlı veriler silinmez; sorun sürerse tarayıcı konsolundaki hata mesajını inceleyin.</p><button className="run-button" onClick={() => location.reload()}>Sayfayı yenile</button></main> : this.props.children } }
 createRoot(document.getElementById('root')).render(<Boundary><App/></Boundary>)

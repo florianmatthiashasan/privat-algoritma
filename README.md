@@ -14,6 +14,20 @@ npm run benchmark
 
 Uygulama `http://127.0.0.1:5173` adresinde açılır. Gezinme URL hash'ine yansır; sayfa yenileme ve tarayıcı geri/ileri işlevleri çalışır. Sunucu veya harici veri tabanı gerekmez. Ürünlerin ayrı problem verileri ve senaryolar localStorage'da; deneyler IndexedDB'de saklanır. Tarayıcı verilerini silmek kayıtları kaldırır; JSON yedeği indirin. Eski aktif problem/senaryo kayıtları uyarlanır; eski deney sürümleri tez sürümüne karıştırılmaz.
 
+## Masaüstü uygulaması (Windows ve macOS)
+
+Sitedeki **İndir** sayfası (`#download`) son GitHub sürümündeki `Parti-Buyuklugu-Windows.exe` ve `Parti-Buyuklugu-macOS.dmg` dosyalarına bağlanır. Uygulama (`desktop/`, Electron) aynı web derlemesini çevrimdışı çalıştırır; kayıtları tarayıcıdan ayrıdır.
+
+```sh
+cd desktop && npm ci
+npm start            # geliştirme
+npm run build:mac    # release/Parti-Buyuklugu-macOS.dmg
+npm run build:win    # release/Parti-Buyuklugu-Windows.exe
+npm run smoke -- <uygulamanın çalıştırılabilir dosyası>
+```
+
+Yeni sürüm: `desktop/package.json` içindeki sürüm artırılır ve `v1.0.1` gibi bir etiket gönderilir. `.github/workflows/desktop.yml` iki kurulumu gerçek Windows ve macOS üzerinde derler, kurar, uçtan uca sınar ve ancak testler geçerse yayımlar. Uygulama ücretli bir sertifikayla imzalı değildir; ilk açılışta işletim sistemi onay ister.
+
 ## Kullanım akışı
 
 Üst menü numaralı bir yol izler: **Başlangıç → 1 Problem → 2 Deney → 3 Rapor**, ayrıca **Rehber**. Başlangıç sayfası üç adımı ve her adımın durumunu (aktif problem, son deney, rapor hazır mı) gösterir.

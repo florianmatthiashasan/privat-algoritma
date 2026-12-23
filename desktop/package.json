@@ -1,0 +1,21 @@
+{
+  "name": "parti-buyuklugu-desktop",
+  "productName": "Parti Buyuklugu",
+  "description": "Parti büyüklüğü yöntemlerini karşılaştıran masaüstü uygulaması",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "web": "npm --prefix .. run build",
+    "start": "npm run web && electron .",
+    "build:mac": "npm run web && electron-builder --mac --publish never",
+    "build:win": "npm run web && electron-builder --win --publish never",
+    "smoke": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
+  }
+}
